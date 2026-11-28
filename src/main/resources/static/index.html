@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaFacture - Gestion & Facturation d'Eau Locative</title>
+    
+    <!-- Polices & Icônes (Poppins, FontAwesome & Bootstrap Icons) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- Tailwind CSS (avec preflight désactivé pour compatibilité totale) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        corePlugins: {
+          preflight: false,
+        }
+      }
+    </script>
+
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Feuille de style personnalisée -->
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="login-mode">
+
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer" class="toast-container-custom"></div>
+
+    <!-- Navigation Bar Principale -->
+    <nav id="appNavbar" class="navbar navbar-expand-lg navbar-dark app-navbar py-2 px-3 sticky-top" style="display: none;">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="#" onclick="App.navigateTo('dashboard')">
+                <i class="fa-solid fa-droplet fs-4"></i>
+                <span class="fw-bold fs-5 tracking-tight text-white">AquaFacture</span>
+                <span class="brand-badge">Locatif Pro</span>
+            </a>
+
+            <!-- Menu Utilisateur Connecté -->
+            <div id="navUserBlock" class="d-flex align-items-center gap-3 ms-auto" style="display: none !important;">
+                <div class="d-none d-md-flex align-items-center gap-2 text-white-50 small">
+                    <i class="fa-regular fa-circle-user fs-5 text-indigo-300"></i>
+                    <span>Connecté : <strong id="navUsernameText" class="text-white">admin</strong></span>
+                </div>
+                <a href="/swagger-ui.html" target="_blank" class="btn btn-outline-secondary btn-sm text-light border-secondary">
+                    <i class="bi bi-code-slash"></i> API Swagger
+                </a>
+                <button class="btn btn-outline-danger btn-sm" onclick="App.logout('Vous avez été déconnecté.')">
+                    <i class="bi bi-box-arrow-right"></i> Déconnexion
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- 1. VUE DE CONNEXION (AFFICHÉE SI NON CONNECTÉ) -->
+    <!-- ========================================== -->
+    <div id="viewLogin" class="login-page-container">
+        <!-- Main Card Container -->
+        <div class="login-card-box grid grid-cols-1 md:grid-cols-2">
+            
+            <!-- Left Section (Banner with Abstract Design) -->
+            <div class="left-banner p-8 md:p-12 flex flex-col justify-center text-white relative min-h-[340px] md:min-h-full">
+                <!-- Background Abstract Shapes -->
+                <div class="glow-circle"></div>
+                <div class="pill pill-1"></div>
+                <div class="pill pill-2"></div>
+                <div class="pill pill-3"></div>
+                <div class="pill pill-4"></div>
+                <div class="line-pill line-1"></div>
+                <div class="line-pill line-2"></div>
+                <div class="line-pill line-3"></div>
+                <div class="line-pill line-4"></div>
+
+                <!-- Text Content -->
+                <div class="relative z-10 max-w-md">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold mb-4 tracking-wider uppercase">
+                        <i class="fa-solid fa-droplet text-cyan-200"></i> AquaFacture Locatif
+                    </div>
+                    <h1 class="text-3xl md:text-4xl font-bold mb-4 tracking-wide leading-tight text-white">
+                        Gestion & Facturation d'Eau
+                    </h1>
+                    <p class="text-sm md:text-base font-light text-purple-100 leading-relaxed opacity-90 mb-0">
+                        Suivi des compteurs, calcul automatique des quotes-parts avec répartition équitable de la taxe et génération instantanée des factures individuelles en PDF.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Section (User Login Form) -->
+            <div class="p-8 md:p-12 flex flex-col justify-center bg-white relative">
+                <div class="w-full max-w-sm mx-auto">
+                    
+                    <!-- Header -->
+                    <div class="text-center mb-6">
+                        <h2 class="text-xl font-bold text-indigo-900 tracking-wider mb-1">
+                            USER LOGIN
+                        </h2>
+                        <p class="text-xs text-gray-400">Authentification sécurisée requise</p>
+                    </div>
+
+                    <!-- Message d'erreur dynamique -->
+                    <div id="loginAlert" class="alert alert-danger py-2 px-3 small text-start rounded-xl mb-4" style="display: none;"></div>
+
+                    <!-- Login Form -->
+                    <form onsubmit="App.handleLogin(event)" class="space-y-4">
+                        
+                        <!-- Username / Email Field -->
+                        <div class="custom-input flex items-center px-4 py-3 rounded-full">
+                            <i class="fa-regular fa-user text-indigo-400 text-base mr-3 ml-1"></i>
+                            <input 
+                                type="text" 
+                                id="loginUsername" 
+                                placeholder="Username or Email" 
+                                class="bg-transparent border-none outline-none w-full text-sm text-gray-700 placeholder-indigo-300"
+                                required
+                                autocomplete="username"
+                            >
+                        </div>
+
+                        <!-- Password Field -->
+                        <div class="custom-input flex items-center px-4 py-3 rounded-full">
+                            <i class="fa-solid fa-lock text-indigo-400 text-base mr-3 ml-1"></i>
+                            <input 
+                                type="password" 
+                                id="loginPassword" 
+                                placeholder="Password" 
+                                class="bg-transparent border-none outline-none w-full text-sm text-gray-700 placeholder-indigo-300"
+                                required
+                                autocomplete="current-password"
+                            >
+                        </div>
+
+                        <!-- Options Row: Remember & Reset Session -->
+                        <div class="flex items-center justify-between text-xs text-gray-400 pt-1 px-1">
+                            <label class="flex items-center space-x-2 cursor-pointer select-none mb-0">
+                                <input type="checkbox" id="rememberMe" class="custom-checkbox w-4 h-4 rounded border-gray-300 focus:ring-0">
+                                <span class="text-gray-500">Remember</span>
+                            </label>
+                            <a href="javascript:void(0)" onclick="App.resetSession()" class="text-indigo-500 hover:text-indigo-700 transition-colors flex items-center gap-1 text-decoration-none">
+                                <i class="fa-solid fa-rotate-right text-xs"></i> Reset cache
+                            </a>
+                        </div>
+
+                        <!-- Login Button -->
+                        <div class="pt-3 flex justify-center">
+                            <button 
+                                type="submit" 
+                                id="btnLoginSubmit"
+                                class="btn-gradient text-white font-semibold py-2.5 px-10 rounded-full shadow-md text-sm tracking-wide focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-2 flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                                <span>LOGIN</span>
+                                <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer Attribution -->
+        <footer class="mt-6 text-center text-white/80 text-sm flex items-center justify-center gap-1">
+            <span>AquaFacture &bull; Solution de gestion locative et répartition d'eau</span>
+        </footer>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2. VUE PRINCIPALE (AFFICHÉE SI CONNECTÉ)   -->
+    <!-- ========================================== -->
+    <div id="viewApp" class="container-fluid px-md-4 py-4" style="display: none;">
+
+        <!-- Barre d'onglets de navigation -->
+        <div class="d-flex flex-wrap gap-2 mb-4 p-2 app-nav-container">
+            <button class="btn nav-link-btn active" data-section="dashboard" onclick="App.navigateTo('dashboard')">
+                <i class="bi bi-speedometer2"></i> Tableau de Bord
+            </button>
+            <button class="btn nav-link-btn" data-section="factures-globales" onclick="App.navigateTo('factures-globales')">
+                <i class="bi bi-receipt"></i> Factures Globales
+            </button>
+            <button class="btn nav-link-btn" data-section="releves" onclick="App.navigateTo('releves')">
+                <i class="bi bi-speedometer"></i> Saisie des Index
+            </button>
+            <button class="btn nav-link-btn" data-section="factures-locataires" onclick="App.navigateTo('factures-locataires')">
+                <i class="bi bi-file-earmark-pdf"></i> Factures Locataires & PDF
+            </button>
+            <button class="btn nav-link-btn" data-section="gestion-locative" onclick="App.navigateTo('gestion-locative')">
+                <i class="bi bi-buildings"></i> Gestion Locative
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- SECTION 1 : TABLEAU DE BORD                -->
+        <!-- ========================================== -->
+        <div id="section-dashboard" class="app-section">
+            <!-- 4 Widgets KPI -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-widget">
+                        <div class="stat-icon blue"><i class="bi bi-building"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-label">Appartements</div>
+                            <div class="stat-value" id="dashCountAppts">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-widget">
+                        <div class="stat-icon green"><i class="bi bi-people"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-label">Locataires Enregistrés</div>
+                            <div class="stat-value" id="dashCountLocataires">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-widget">
+                        <div class="stat-icon amber"><i class="bi bi-receipt-cutoff"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-label">Factures Globales</div>
+                            <div class="stat-value" id="dashCountGlobales">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-widget">
+                        <div class="stat-icon purple"><i class="bi bi-file-earmark-check"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-label">Factures Individuelles</div>
+                            <div class="stat-value" id="dashCountFacturesLoc">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cartes d'actions rapides -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="quick-action-card">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2 text-primary fw-semibold">
+                                <i class="bi bi-1-circle-fill fs-5"></i> Facture Globale Mensuelle
+                            </div>
+                            <p class="text-muted small">Sélectionnez le mois dans la liste, saisissez l'année, le prix du m³ et votre devise (Euro, Dollar ou FCFA).</p>
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm mt-3" onclick="App.navigateTo('factures-globales')">
+                            Créer une facture globale &rarr;
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="quick-action-card">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2 text-success fw-semibold">
+                                <i class="bi bi-2-circle-fill fs-5"></i> Saisie des Index d'Eau
+                            </div>
+                            <p class="text-muted small">Saisissez l'ancien et nouvel index par appartement. La consommation et la facture sont calculées instantanément.</p>
+                        </div>
+                        <button class="btn btn-outline-success btn-sm mt-3" onclick="App.navigateTo('releves')">
+                            Saisir les relevés d'index &rarr;
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="quick-action-card">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2 text-info fw-semibold">
+                                <i class="bi bi-3-circle-fill fs-5"></i> Factures Locataires & PDF
+                            </div>
+                            <p class="text-muted small">Consultez les factures individuelles détaillées et téléchargez-les au format PDF iText 7 en un clic.</p>
+                        </div>
+                        <button class="btn btn-outline-info btn-sm mt-3" onclick="App.navigateTo('factures-locataires')">
+                            Consulter les factures &rarr;
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tableau des factures récentes -->
+            <div class="card card-modern">
+                <div class="card-header-modern">
+                    <span><i class="bi bi-clock-history text-secondary me-2"></i> Factures Locataires Récentes</span>
+                    <button class="btn btn-sm btn-link text-decoration-none" onclick="App.navigateTo('factures-locataires')">Voir tout &rarr;</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-modern">
+                        <thead>
+                            <tr>
+                                <th>Réf. Facture</th>
+                                <th>Période</th>
+                                <th>Appartement</th>
+                                <th>Locataire</th>
+                                <th>Montant Total</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashTableFacturesRecent">
+                            <!-- Injecté dynamiquement -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- SECTION 2 : FACTURES GLOBALES             -->
+        <!-- ========================================== -->
+        <div id="section-factures-globales" class="app-section" style="display: none;">
+            <div class="row g-4">
+                <!-- Formulaire Nouvelle Facture Globale -->
+                <div class="col-lg-4">
+                    <div class="card card-modern">
+                        <div class="card-header-modern">
+                            <span><i class="bi bi-plus-circle text-primary me-2"></i> Nouvelle Facture Globale</span>
+                        </div>
+                        <div class="card-body p-3">
+                            <form id="formFactureGlobale" onsubmit="App.handleCreateFactureGlobale(event)">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Mois de facturation</label>
+                                    <select id="fgMois" class="form-select" required>
+                                        <option value="1">Janvier</option>
+                                        <option value="2">Février</option>
+                                        <option value="3">Mars</option>
+                                        <option value="4">Avril</option>
+                                        <option value="5">Mai</option>
+                                        <option value="6">Juin</option>
+                                        <option value="7">Juillet</option>
+                                        <option value="8">Août</option>
+                                        <option value="9">Septembre</option>
+                                        <option value="10">Octobre</option>
+                                        <option value="11">Novembre</option>
+                                        <option value="12">Décembre</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Année (4 chiffres)</label>
+                                    <input type="number" id="fgAnnee" class="form-control" min="2000" max="2099" step="1" placeholder="ex: 2026" required>
+                                    <div class="form-text small">Doit comporter 4 chiffres (entre 2000 et 2099)</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Devise de paiement</label>
+                                    <select id="fgDevise" class="form-select" onchange="App.onDeviseChange()" required>
+                                        <option value="EUR">Euro (€)</option>
+                                        <option value="USD">Dollar ($)</option>
+                                        <option value="FCFA">Franc CFA (FCFA)</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" id="lblPrixM3">Prix du m³ (€)</label>
+                                    <input type="number" step="0.01" id="fgPrixM3" class="form-control" placeholder="ex: 3.50" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" id="lblMontantFixe">Montant Fixe TVA + Compteur (€)</label>
+                                    <input type="number" step="0.01" id="fgMontantFixe" class="form-control" placeholder="ex: 15.00" required>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                                    <i class="bi bi-check-lg me-1"></i> Enregistrer la facture globale
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Liste des Factures Globales -->
+                <div class="col-lg-8">
+                    <div class="card card-modern">
+                        <div class="card-header-modern">
+                            <span><i class="bi bi-list-columns text-primary me-2"></i> Historique des Factures Globales</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-modern">
+                                <thead>
+                                    <tr>
+                                        <th>Période</th>
+                                        <th>Devise</th>
+                                        <th>Prix / m³</th>
+                                        <th>Frais Fixes</th>
+                                        <th>Relevés</th>
+                                        <th>Factures</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableFacturesGlobales">
+                                    <!-- Injecté dynamiquement -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- SECTION 3 : RELEVÉS D'INDEX               -->
+        <!-- ========================================== -->
+        <div id="section-releves" class="app-section" style="display: none;">
+            <div class="row g-4">
+                <!-- Saisie Relevé -->
+                <div class="col-lg-4">
+                    <div class="card card-modern">
+                        <div class="card-header-modern">
+                            <span><i class="bi bi-speedometer text-success me-2"></i> Saisie d'un Index</span>
+                        </div>
+                        <div class="card-body p-3">
+                            <form onsubmit="App.handleCreateReleve(event)">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Période de facturation</label>
+                                    <select id="releveFactureGlobaleSelect" class="form-select" required>
+                                        <!-- Injecté dynamiquement -->
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Appartement</label>
+                                    <select id="releveAppartementSelect" class="form-select" onchange="App.onAppartementSelectedForReleve()" required>
+                                        <!-- Injecté dynamiquement -->
+                                    </select>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-semibold">Ancien Index (m³)</label>
+                                        <input type="number" step="0.01" id="releveAncienIndex" class="form-control" placeholder="0.00" oninput="App.calculateConsoPreview()" required>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-semibold">Nouvel Index (m³)</label>
+                                        <input type="number" step="0.01" id="releveNouvelIndex" class="form-control" placeholder="0.00" oninput="App.calculateConsoPreview()" required>
+                                    </div>
+                                </div>
+
+                                <!-- Aperçu direct consommation -->
+                                <div id="consoPreviewBox" class="conso-preview mb-3" style="display: none;">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span>Consommation calculée :</span>
+                                        <strong><span id="consoPreviewValue">0.00</span> m³</strong>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
+                                    <i class="bi bi-calculator me-1"></i> Valider & Calculer la Facture
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tableau des Relevés -->
+                <div class="col-lg-8">
+                    <div class="card card-modern">
+                        <div class="card-header-modern">
+                            <span><i class="bi bi-list-check text-success me-2"></i> Relevés pour la période sélectionnée</span>
+                            <div style="min-width: 220px;">
+                                <select id="filterReleveGlobaleSelect" class="form-select form-select-sm" onchange="App.loadRelevesForSelectedGlobale()">
+                                    <!-- Injecté dynamiquement -->
+                                </select>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-modern">
+                                <thead>
+                                    <tr>
+                                        <th>Appartement</th>
+                                        <th>Période</th>
+                                        <th>Ancien</th>
+                                        <th>Nouvel</th>
+                                        <th>Conso</th>
+                                        <th>Montant</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableRelevesBody">
+                                    <!-- Injecté dynamiquement -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- SECTION 4 : FACTURES LOCATAIRES & PDF     -->
+        <!-- ========================================== -->
+        <div id="section-factures-locataires" class="app-section" style="display: none;">
+            <div class="card card-modern">
+                <div class="card-header-modern">
+                    <div>
+                        <span><i class="bi bi-file-earmark-pdf text-danger me-2"></i> Factures Individuelles Locataires</span>
+                        <small class="text-muted d-block mt-1">Calcul : Montant Total = (Consommation × Prix m³) + [Taxe totale / (Nbre apparts occupés + 1)]</small>
+                    </div>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="App.renderFacturesLocataires()">
+                        <i class="bi bi-arrow-clockwise"></i> Actualiser
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-modern">
+                        <thead>
+                            <tr>
+                                <th>Réf. Facture</th>
+                                <th>Période</th>
+                                <th>Appartement</th>
+                                <th>Locataire</th>
+                                <th>Conso</th>
+                                <th>Part Variable</th>
+                                <th>Taxe (Compteur+TVA)</th>
+                                <th>Total Facturé</th>
+                                <th>Statut</th>
+                                <th class="text-end">Document PDF</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableFacturesLoc">
+                            <!-- Injecté dynamiquement -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- SECTION 5 : GESTION LOCATIVE               -->
+        <!-- ========================================== -->
+        <div id="section-gestion-locative" class="app-section" style="display: none;">
+            <ul class="nav nav-tabs mb-4" id="locativeTabs" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active fw-semibold" id="tab-appts-btn" data-bs-toggle="tab" data-bs-target="#tab-appts" type="button">
+                        <i class="bi bi-building"></i> Appartements
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link fw-semibold" id="tab-locs-btn" data-bs-toggle="tab" data-bs-target="#tab-locs" type="button">
+                        <i class="bi bi-people"></i> Locataires
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link fw-semibold" id="tab-occs-btn" data-bs-toggle="tab" data-bs-target="#tab-occs" type="button">
+                        <i class="bi bi-key"></i> Occupations & Baux
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="locativeTabsContent">
+                <!-- Onglet Appartements -->
+                <div class="tab-pane fade show active" id="tab-appts" role="tabpanel">
+                    <div class="card card-modern">
+                        <div class="card-header-modern">
+                            <span>Liste des Appartements</span>
+                            <button class="btn btn-primary btn-sm" onclick="App.openAddAppartement()">
+                                <i class="bi bi-plus-lg"></i> Ajouter un appartement
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-modern">
+                                <thead>
+                                    <tr>
+                                        <th>Numéro</th>
+                                        <th>Description</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableAppartements"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Onglet Locataires -->
+                <div class="tab-pane fade" id="tab-locs" role="tabpanel">
+                    <div class="card card-modern">
+                        <div class="card-header-modern">
+                            <span>Liste des Locataires</span>
+                            <button class="btn btn-primary btn-sm" onclick="App.openAddLocataire()">
+                                <i class="bi bi-plus-lg"></i> Ajouter un locataire
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-modern">
+                                <thead>
+                                    <tr>
+                                        <th>Nom & Prénom</th>
+                                        <th>Téléphone / Contact</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableLocataires"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Onglet Occupations -->
+                <div class="tab-pane fade" id="tab-occs" role="tabpanel">
+                    <div class="card card-modern">
+                        <div class="card-header-modern">
+                            <span>Contrats d'Occupation</span>
+                            <button class="btn btn-primary btn-sm" onclick="App.openAddOccupation()">
+                                <i class="bi bi-link-45deg"></i> Assigner un locataire à un appartement
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-modern">
+                                <thead>
+                                    <tr>
+                                        <th>Appartement</th>
+                                        <th>Locataire</th>
+                                        <th>Date Début</th>
+                                        <th>Date Fin / Statut</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableOccupations"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODALS                                      -->
+    <!-- ========================================== -->
+
+    <!-- Modal Appartement (Ajout / Modification) -->
+    <div class="modal fade" id="modalAppartement" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalApptTitle">Appartement</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form onsubmit="App.handleSaveAppartement(event)">
+                    <div class="modal-body">
+                        <input type="hidden" id="modalApptId">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Numéro d'appartement</label>
+                            <input type="text" id="modalApptNumero" class="form-control" maxlength="10" placeholder="ex: A101" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Description</label>
+                            <input type="text" id="modalApptDesc" class="form-control" maxlength="100" placeholder="ex: 2 pièces - 1er étage côté cour">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Locataire (Ajout / Modification) -->
+    <div class="modal fade" id="modalLocataire" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalLocTitle">Locataire</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form onsubmit="App.handleSaveLocataire(event)">
+                    <div class="modal-body">
+                        <input type="hidden" id="modalLocId">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nom</label>
+                            <input type="text" id="modalLocNom" class="form-control" maxlength="50" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Prénom</label>
+                            <input type="text" id="modalLocPrenom" class="form-control" maxlength="50" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Téléphone / Contact</label>
+                            <input type="text" id="modalLocContact" class="form-control" maxlength="20">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Occupation (Assignation) -->
+    <div class="modal fade" id="modalOccupation" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-key text-primary me-2"></i> Assigner un Locataire</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form onsubmit="App.handleSaveOccupation(event)">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Appartement</label>
+                            <select id="modalOccAppt" class="form-select" required></select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Locataire</label>
+                            <select id="modalOccLoc" class="form-select" required></select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Date de début du bail <span class="text-danger">*</span></label>
+                            <input type="date" id="modalOccDateDebut" class="form-control" onchange="App.onOccDateDebutChange()" required>
+                            <div class="form-text small text-muted">Sélectionnez la date d'effet du bail (les appartements disponibles s'ajustent automatiquement).</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-primary">Assigner</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5.3 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Application JavaScript -->
+    <script src="/js/app.js"></script>
+</body>
+</html>
