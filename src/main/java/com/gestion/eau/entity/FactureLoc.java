@@ -37,7 +37,7 @@ public class FactureLoc {
     private BigDecimal montantTotal;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "statut", columnDefinition = "ENUM('generee', 'archivee') DEFAULT 'generee'")
+    @Column(name = "statut", length = 20)
     private FactureStatut statut = FactureStatut.generee;
 
     @Column(name = "date_generation", nullable = false)
